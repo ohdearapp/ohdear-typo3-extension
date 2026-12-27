@@ -24,7 +24,7 @@ Without Composer, install **Oh Dear** (extension key `ohdear`) from the TYPO3 Ex
 
 ## Connect
 
-1. Open **Site Management → Oh Dear**. Admins see it straight away. To let other backend users see the dashboard, give their group access to the module under **Access Rights → Modules**. Changing settings, connecting and disconnecting need an admin.
+1. Open **Site Management → Oh Dear**. Admins see it straight away. To let other backend users see the dashboard, give their group access to the module under **Access Rights → Modules**. Changing settings, connecting and disconnecting need an admin. So do **Check again**, **Enable**, **Disable check** and **Ignore in Oh Dear**. Other users see these buttons greyed out. Hovering or focusing one says that only a TYPO3 admin can use it.
 2. Click **Yes, I have an account**, then **Continue with Oh Dear**.
 3. In Oh Dear, pick the team that monitors this site. Tick **Write access** to request runs, turn checks on or off, and ignore broken links from TYPO3.
 
