@@ -69,35 +69,6 @@ When the page Oh Dear names holds a content element with the link, the extension
 
 The dashboard connects one Oh Dear monitor per installation: the one matching the address the backend runs on. On an installation with several sites, the health endpoint answers on all of them.
 
-## Development
-
-The demo runs a TYPO3 site in Docker at `https://ohdear-typo3.test`, behind the Traefik container in the ohdear.app repo, talking to your local Oh Dear at `https://ohdear.app.test`.
-
-One-time setup:
-
-1. In ohdear.app: `docker/nginx/certs/ohdear-typo3.test.pem` (mkcert), its entry in `docker/traefik/dynamic/tls.yml`, the `ohdear-typo3-shared` network on Traefik, and the host in the `php` container's `extra_hosts`. Then `docker network create ohdear-typo3-shared`.
-2. Copy `mkcert-rootCA.pem` into `certs/` here, so TYPO3 trusts `ohdear.app.test`.
-3. Add the host to `/etc/hosts`: `127.0.0.1 ohdear-typo3.test`.
-
-Then:
-
-```bash
-docker compose up -d --build
-./dev/install.sh
-```
-
-Log in at `https://ohdear-typo3.test/typo3` with `admin` / `Admin-password-123!`. The health check secret is `typo3-demo-secret`. `TYPO3=14 docker compose up -d` and `TYPO3=14 ./dev/install.sh` run the site on TYPO3 14 instead, with its own database and files.
-
-The demo page `/partners` holds a broken link to `/this-page-does-not-exist`, and the home page one to `/old-contact-page`.
-
-The tests and Pint live in `tests/`, with their own `composer.json`, so running them doesn't install TYPO3:
-
-```bash
-composer --working-dir=tests install
-tests/vendor/bin/pest
-tests/vendor/bin/pint --config pint.json Classes Configuration Resources/Private tests/Unit
-```
-
 ## Releasing
 
 A version tag publishes the extension on the TYPO3 Extension Repository, with [Tailor](https://github.com/TYPO3/tailor), and attaches the same zip to a GitHub release. The repository needs a TER API token for the `ohdear` key in the `TYPO3_API_TOKEN` secret; tokens expire, so renew it on extensions.typo3.org when a release fails to log in.
@@ -106,7 +77,7 @@ A version tag publishes the extension on the TYPO3 Extension Repository, with [T
 2. Move the changelog's **Unreleased** entries under the new version, and commit.
 3. Tag and push: `git tag 1.2.3 && git push origin 1.2.3`. TER only takes versions like `1.2.3`, so pre-release tags fail.
 
-`.tailor/ExcludeFromPackaging.php` keeps the demo, the tests and `certs/` out of the zip. To see what a release would upload, run `TYPO3_EXCLUDE_FROM_PACKAGING=.tailor/ExcludeFromPackaging.php tailor create-artefact 1.2.3 ohdear` and look in `tailor-version-artefact/`.
+`.tailor/ExcludeFromPackaging.php` keeps files that aren't part of the extension out of the zip. To see what a release would upload, run `TYPO3_EXCLUDE_FROM_PACKAGING=.tailor/ExcludeFromPackaging.php tailor create-artefact 1.2.3 ohdear` and look in `tailor-version-artefact/`.
 
 ## License
 
