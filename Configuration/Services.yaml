@@ -1,0 +1,14 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  OhDear\Typo3\Controller\DashboardController:
+    public: true
+
+  OhDear\Typo3\Middleware\HealthCheckMiddleware:
+    public: true
+
+  OhDear\Typo3\Middleware\OAuthReturnMiddleware:
+    public: true

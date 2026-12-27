@@ -1,0 +1,25 @@
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+      - run: composer --working-dir=tests install --no-interaction --no-progress
+      - run: tests/vendor/bin/pest
+      - run: tests/vendor/bin/pint --config pint.json --test Classes Configuration Resources/Private tests/Unit .tailor
+
+  lint-php82:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every file parses on PHP 8.2, the oldest PHP this extension supports
+        run: docker run --rm -v "$PWD":/app -w /app php:8.2-cli sh -c '! find Classes Configuration Resources/Private ext_emconf.php -name "*.php" | xargs -n1 php -l 2>&1 | grep -v "^No syntax errors"'

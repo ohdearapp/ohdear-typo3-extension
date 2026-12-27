@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get version from tag
+        id: version
+        run: echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+
+      # TER only takes three numbers, so a pre-release such as 1.1.0-beta can't be published there.
+      - name: Check the tag is a version TER accepts
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if ! echo "$TAG" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Tag $TAG is not a version like 1.2.3."
+            exit 1
+          fi
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: none
+
+      - name: Check the tag matches the manifest versions
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          composer_version=$(php -r 'echo json_decode(file_get_contents("composer.json"), true)["extra"]["typo3/cms"]["version"];')
+          emconf_version=$(php -r '$_EXTKEY = "ohdear"; require "ext_emconf.php"; echo $EM_CONF["ohdear"]["version"];')
+          if [ "$TAG" != "$composer_version" ] || [ "$TAG" != "$emconf_version" ]; then
+            echo "Tag $TAG does not match composer.json ($composer_version) and ext_emconf.php ($emconf_version). Run tailor set-version $TAG --no-docs first."
+            exit 1
+          fi
+
+      - name: Install Tailor
+        run: composer global require --no-interaction --no-progress typo3/tailor
+
+      - name: Build the extension zip
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          TYPO3_EXCLUDE_FROM_PACKAGING: ${{ github.workspace }}/.tailor/ExcludeFromPackaging.php
+        run: |
+          "$(composer global config bin-dir --absolute)/tailor" create-artefact "$TAG" ohdear
+
+      - name: Publish to the TYPO3 Extension Repository
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          TYPO3_API_TOKEN: ${{ secrets.TYPO3_API_TOKEN }}
+        run: |
+          "$(composer global config bin-dir --absolute)/tailor" ter:publish "$TAG" ohdear \
+            --artefact="tailor-version-artefact/ohdear_${TAG}.zip" \
+            --comment="See https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/CHANGELOG.md"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: tailor-version-artefact/ohdear_${{ steps.version.outputs.tag }}.zip
+          generate_release_notes: true

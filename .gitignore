@@ -1,0 +1,11 @@
+.idea
+.phpunit.cache/
+tests/vendor/
+tests/composer.lock
+build/
+.DS_Store
+*.log
+.env
+certs/*.pem
+!certs/.gitkeep
+tailor-version-artefact/

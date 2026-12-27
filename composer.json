@@ -1,0 +1,43 @@
+{
+    "name": "ohdearapp/typo3-ohdear",
+    "description": "Oh Dear for TYPO3: your Oh Dear checks in the TYPO3 backend, broken links fixed in the content elements that hold them, and a health endpoint for Oh Dear's Application Health.",
+    "type": "typo3-cms-extension",
+    "license": "GPL-2.0-or-later",
+    "keywords": [
+        "TYPO3",
+        "Oh Dear",
+        "monitoring",
+        "uptime",
+        "broken links",
+        "health check"
+    ],
+    "homepage": "https://ohdear.app",
+    "authors": [
+        {
+            "name": "Oh Dear",
+            "homepage": "https://ohdear.app"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "typo3/cms-backend": "^13.4 || ^14.0",
+        "typo3/cms-core": "^13.4 || ^14.0"
+    },
+    "suggest": {
+        "typo3/cms-scheduler": "The Scheduler health check reports overdue and failing tasks."
+    },
+    "autoload": {
+        "psr-4": {
+            "OhDear\\Typo3\\": "Classes/"
+        }
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "ohdear",
+            "version": "0.1.0",
+            "Package": {
+                "providesPackages": {}
+            }
+        }
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "name": "ohdearapp/typo3-ohdear-dev",
+    "description": "Test and lint tools for the Oh Dear TYPO3 extension. Kept apart, so running the tests does not install TYPO3.",
+    "type": "project",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.2"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.28",
+        "pestphp/pest": "^3.0"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "OhDear\\Typo3\\": "../Classes/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    }
+}
