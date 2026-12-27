@@ -65,7 +65,7 @@ If [devskio's extension](https://packagist.org/packages/devskio/typo3_ohdear_hea
 | Broken links are fixed in | posts, templates, patterns | articles, Custom modules | nodes, custom blocks | content elements (bodytext) |
 | Undo | revisions | article versions | revisions | the element's History |
 
-When the page Oh Dear names holds a content element with the link, the extension edits that element. Otherwise it searches every content element, and only offers Edit and Unlink when exactly one of them holds the link. Links in menus, page properties, typolink fields such as the header link, and templates only get **Ignore**.
+When the page Oh Dear names holds a content element with the link, the extension edits that element. Otherwise it searches every content element, and only offers Edit and Unlink when exactly one of them holds the link. Links in menus, page properties, typolink fields such as the header link, and templates only get **Ignore**. A user who may not edit that element sees Edit and Unlink greyed out.
 
 The dashboard connects one Oh Dear monitor per installation: the one matching the address the backend runs on. On an installation with several sites, the health endpoint answers on all of them.
 

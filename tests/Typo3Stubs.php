@@ -11,7 +11,7 @@ namespace TYPO3\CMS\Core\Authentication {
     {
         public array $user = ['uid' => 1];
 
-        public function __construct(private bool $admin = false) {}
+        public function __construct(private bool $admin = false, private bool $canEditContent = true) {}
 
         public function isAdmin(): bool
         {
@@ -20,7 +20,17 @@ namespace TYPO3\CMS\Core\Authentication {
 
         public function check(string $type, string $value): bool
         {
-            return true;
+            return $type === 'tables_modify' ? $this->canEditContent : true;
+        }
+
+        public function doesUserHaveAccess(array $page, int $permission): bool
+        {
+            return $this->canEditContent;
+        }
+
+        public function recordEditAccessInternals(string $table, array $record): bool
+        {
+            return $this->canEditContent;
         }
     }
 }
@@ -87,6 +97,48 @@ namespace TYPO3\CMS\Backend\Routing {
         {
             return '/typo3/'.$name.($parameters === [] ? '' : '?'.http_build_query($parameters));
         }
+    }
+}
+
+namespace TYPO3\CMS\Backend\Utility {
+    class BackendUtility
+    {
+        /** @var array<string, array<int, array<string, mixed>>> */
+        public static array $records = [];
+
+        public static function getRecord(string $table, int $uid, string $fields = '*'): ?array
+        {
+            return self::$records[$table][$uid] ?? null;
+        }
+    }
+}
+
+namespace TYPO3\CMS\Core\DataHandling {
+    class DataHandler
+    {
+        /** @var list<array<string, mixed>> */
+        public static array $saved = [];
+
+        public array $errorLog = [];
+
+        private array $data = [];
+
+        public function start(array $data, array $commands): void
+        {
+            $this->data = $data;
+        }
+
+        public function process_datamap(): void
+        {
+            self::$saved[] = $this->data;
+        }
+    }
+}
+
+namespace TYPO3\CMS\Core\Type\Bitmask {
+    class Permission
+    {
+        public const CONTENT_EDIT = 16;
     }
 }
 

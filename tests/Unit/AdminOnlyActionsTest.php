@@ -1,13 +1,17 @@
 <?php
 
 use GuzzleHttp\Psr7\ServerRequest;
+use OhDear\Typo3\BrokenLinkLocator;
 use OhDear\Typo3\Controller\DashboardController;
 use OhDear\Typo3\OverviewRows;
 use OhDear\Typo3\Request;
 use OhDear\Typo3\View;
 use OhDear\Typo3\ViewHelpers;
+use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\FormProtection\AbstractFormProtection;
 use TYPO3\CMS\Core\Page\PageRenderer;
 
@@ -105,7 +109,7 @@ function brokenLinksData(): array
                 'status_code' => 404,
                 'link_text' => 'Missing page',
                 'found_on_url' => 'https://example.com/',
-                'edit_target' => ['id' => 3, 'type' => 'tt_content', 'label' => 'Text', 'shared' => false, 'isButton' => false],
+                'edit_target' => ['id' => 3, 'type' => 'tt_content', 'label' => 'Text', 'shared' => false, 'isButton' => false, 'editable' => true],
             ],
             [
                 'crawled_url' => 'https://example.com/gone',
@@ -250,3 +254,79 @@ test('the server still refuses to connect Oh Dear for a non-admin', function () 
 
     expect($response->getStatusCode())->toBe(403);
 });
+
+function elementMatch(int $uid, int $pid, bool $editable): array
+{
+    return ['pid' => $pid, 'editable' => $editable, 'target' => ['type' => 'tt_content', 'id' => $uid, 'label' => 'Text', 'shared' => false, 'isButton' => false, 'elsewhere' => true]];
+}
+
+function postBrokenLinkAction(bool $canEditContent, string $action): ResponseInterface
+{
+    BackendUtility::$records = [
+        'tt_content' => [3 => ['uid' => 3, 'pid' => 1, 'header' => 'Text', 'bodytext' => '<p><a href="https://example.com/missing">Missing page</a></p>']],
+        'pages' => [1 => ['uid' => 1, 'title' => 'Home']],
+    ];
+    DataHandler::$saved = [];
+    $GLOBALS['BE_USER'] = new BackendUserAuthentication(false, $canEditContent);
+
+    $request = (new ServerRequest('POST', '/typo3/module/site/ohdear'))->withParsedBody([
+        $action => '1',
+        'ohdear_token' => AbstractFormProtection::TOKEN,
+        'target_type' => 'tt_content',
+        'target_id' => '3',
+        'crawled_url' => 'https://example.com/missing',
+        'link_text' => 'Missing page',
+        'replacement_url' => 'https://example.com/found',
+    ]);
+
+    return (new DashboardController(new ModuleTemplateFactory(), new PageRenderer()))->handleRequest($request);
+}
+
+test('an element the user may edit is still preferred over one they may not', function () {
+    $target = BrokenLinkLocator::pickTarget([elementMatch(3, 1, false), elementMatch(4, 2, true)], 1);
+
+    expect($target['id'])->toBe(4)
+        ->and($target['editable'])->toBeTrue();
+});
+
+test('an element the user may not edit is offered as not editable instead of hidden', function () {
+    $target = BrokenLinkLocator::pickTarget([elementMatch(3, 1, false)], 1);
+
+    expect($target['id'])->toBe(3)
+        ->and($target['editable'])->toBeFalse()
+        ->and($target['elsewhere'])->toBeFalse();
+});
+
+test('a link in several elements the user may not edit still gets only Ignore', function () {
+    expect(BrokenLinkLocator::pickTarget([elementMatch(3, 2, false), elementMatch(4, 3, false)], 1))->toBeNull();
+});
+
+test('a user without edit rights sees Edit URL and Unlink locked with the reason', function () {
+    $data = brokenLinksData();
+    $data['brokenLinks'][0]['edit_target']['editable'] = false;
+    $page = renderPageAs(false, 'pages/broken-links', $data);
+
+    expect(lockedLabels($page))->toBe(['Check again', 'Edit URL', 'Ignore in Oh Dear', 'Unlink', 'Ignore'])
+        ->and(postedActions($page))->toBe([])
+        ->and(lockedTooltip($page, 'Unlink'))->toBe('Not available You need permission to edit this content element.');
+});
+
+test('the server still refuses to change an element the user may not edit', function (string $action, string $status) {
+    $response = postBrokenLinkAction(false, $action);
+
+    expect($response->getHeaderLine('Location'))->toContain('act='.$status)
+        ->and(DataHandler::$saved)->toBe([]);
+})->with([
+    'edit' => ['ohdear_edit_link', 'edit_fail'],
+    'unlink' => ['ohdear_unlink_link', 'unlink_fail'],
+]);
+
+test('a user with edit rights changes the element', function (string $action, string $status) {
+    $response = postBrokenLinkAction(true, $action);
+
+    expect($response->getHeaderLine('Location'))->toContain('act='.$status)
+        ->and(DataHandler::$saved)->toHaveCount(1);
+})->with([
+    'edit' => ['ohdear_edit_link', 'edit_ok'],
+    'unlink' => ['ohdear_unlink_link', 'unlink_ok'],
+]);

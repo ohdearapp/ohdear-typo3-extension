@@ -23,6 +23,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * TYPO3 keeps rich text in the bodytext field of content elements. The element on the page Oh Dear found the link
  * on wins. Otherwise a link is only offered when exactly one element in the whole site holds it, so a change never
  * lands in the wrong place. Links in menus, page properties, typolink fields and templates get only Ignore.
+ * An element the user may not edit is still offered. Its Edit URL and Unlink show locked.
  */
 final class BrokenLinkLocator
 {
@@ -42,7 +43,7 @@ final class BrokenLinkLocator
     }
 
     /**
-     * @return array{type: string, id: int, label: string, shared: bool, isButton: bool, elsewhere: bool}|null
+     * @return array{type: string, id: int, label: string, shared: bool, isButton: bool, elsewhere: bool, editable: bool}|null
      */
     public function locate(string $foundOnUrl, string $brokenUrl): ?array
     {
@@ -55,20 +56,50 @@ final class BrokenLinkLocator
             return $this->cache[$key];
         }
 
-        $foundOnPage = $this->pageIdForUrl($foundOnUrl);
-        $matches = $this->findElements($brokenUrl);
-
-        foreach ($matches as $match) {
-            if ($foundOnPage > 0 && $match['pid'] === $foundOnPage) {
-                return $this->cache[$key] = ['elsewhere' => false] + $match['target'];
-            }
-        }
-
-        return $this->cache[$key] = count($matches) === 1 ? $matches[0]['target'] : null;
+        return $this->cache[$key] = self::pickTarget($this->findElements($brokenUrl), $this->pageIdForUrl($foundOnUrl));
     }
 
     /**
-     * @return list<array{pid: int, target: array}>
+     * Picks the element to offer, first among those the user may edit.
+     * When none of those fits, it picks among all elements.
+     * That target is marked as not editable.
+     * The page then shows Edit URL and Unlink locked, so users see they exist.
+     *
+     * @param  list<array{pid: int, editable: bool, target: array}>  $matches
+     * @return array{type: string, id: int, label: string, shared: bool, isButton: bool, elsewhere: bool, editable: bool}|null
+     */
+    public static function pickTarget(array $matches, int $foundOnPage): ?array
+    {
+        $editable = array_values(array_filter($matches, static fn(array $match): bool => $match['editable']));
+        $target = self::pickFrom($editable, $foundOnPage);
+        if ($target !== null) {
+            return $target + ['editable' => true];
+        }
+
+        $target = self::pickFrom($matches, $foundOnPage);
+        if ($target === null) {
+            return null;
+        }
+
+        return ['editable' => false] + $target;
+    }
+
+    /**
+     * @param  list<array{pid: int, editable: bool, target: array}>  $matches
+     */
+    private static function pickFrom(array $matches, int $foundOnPage): ?array
+    {
+        foreach ($foundOnPage > 0 ? $matches : [] as $match) {
+            if ($match['pid'] === $foundOnPage) {
+                return ['elsewhere' => false] + $match['target'];
+            }
+        }
+
+        return count($matches) === 1 ? $matches[0]['target'] : null;
+    }
+
+    /**
+     * @return list<array{pid: int, editable: bool, target: array}>
      */
     private function findElements(string $brokenUrl): array
     {
@@ -99,11 +130,11 @@ final class BrokenLinkLocator
 
         $matches = [];
         foreach ($rows as $row) {
-            if (! $this->links->contains((string) $row[self::FIELD], $brokenUrl) || ! self::canEdit($row)) {
+            if (! $this->links->contains((string) $row[self::FIELD], $brokenUrl)) {
                 continue;
             }
 
-            $matches[] = ['pid' => (int) $row['pid'], 'target' => self::target($row)];
+            $matches[] = ['pid' => (int) $row['pid'], 'editable' => self::canEdit($row), 'target' => self::target($row)];
         }
 
         return $matches;
