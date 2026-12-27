@@ -17,8 +17,9 @@ final class ViewHelpers
     private static int $lockedCount = 0;
 
     /**
-     * Says why the current user cannot use a write action, or returns null when they can.
-     * The admin reason comes first, because the server refuses a non-admin before it asks Oh Dear.
+     * Says why the current user cannot use a write action.
+     * Returns null when they can use it.
+     * The admin reason comes first: the server refuses a non-admin before it asks Oh Dear.
      *
      * @param  array<string, mixed>  $data  Page data with `canAdminister` and, on most pages, `canWrite`.
      * @param  string|null  $readOnlyReason  What to say when the connection to Oh Dear is read-only.
@@ -43,7 +44,8 @@ final class ViewHelpers
     /**
      * Shows a button the user may not use, with a tooltip that says why.
      * It stays visible, so users can see the feature exists.
-     * It has no form, and the inert wrapper keeps clicks and keyboard focus off the inner button.
+     * It has no form, so nothing can submit it.
+     * The inert wrapper keeps clicks and keyboard focus off the inner button.
      * The server refuses the action as well, so this only changes what the user sees.
      */
     public static function lockedButton(string $label, string $reason, string $class = ''): string

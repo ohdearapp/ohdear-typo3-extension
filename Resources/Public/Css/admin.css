@@ -1317,7 +1317,7 @@
     box-shadow: none !important;
 }
 
-/* A control the user may not use: ViewHelpers::lockedButton(). The wrapper takes hover and focus for the tooltip. */
+/* A control the user may not use, from ViewHelpers::lockedButton(). The wrapper takes hover and focus. */
 .ohdear-locked {
     position: relative;
     display: inline-flex;
@@ -1373,7 +1373,7 @@
     opacity: 1;
 }
 
-/* At the right edge, in a row menu or table cell, the tooltip opens to the left so the page does not cut it off. */
+/* Near the right edge, the tooltip opens to the left, so the page does not cut it off. */
 .ohdear-overview-menu__items .ohdear-locked__tooltip,
 .ohdear-text-right .ohdear-locked__tooltip,
 .ohdear-overview-row__enable .ohdear-locked__tooltip {
