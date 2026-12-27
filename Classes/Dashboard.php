@@ -104,12 +104,13 @@ final class Dashboard
                     $codeChallenge
                 ),
                 'oauthError' => $registrationFailed ? 'client' : null,
+                'canAdminister' => Request::can(Request::ADMINISTER),
             ]);
 
             return;
         }
 
-        $this->view->render('onboarding/account-check');
+        $this->view->render('onboarding/account-check', ['canAdminister' => Request::can(Request::ADMINISTER)]);
     }
 
     private function renderMainDashboard(): void
@@ -138,6 +139,7 @@ final class Dashboard
             'availableChecks' => $this->availableChecks,
             'checks' => $this->checksByType,
             'canWrite' => $this->settings->canWrite(),
+            'canAdminister' => Request::can(Request::ADMINISTER),
             'monitorAppBase' => $this->monitorAppBaseUrl($monitorId),
             'monitorUrl' => (string) ($this->monitorSummary['url'] ?? ''),
         ];

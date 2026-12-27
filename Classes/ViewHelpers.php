@@ -12,6 +12,55 @@ namespace OhDear\Typo3;
  */
 final class ViewHelpers
 {
+    public const ADMIN_ONLY = 'Only a TYPO3 admin can do this.';
+
+    private static int $lockedCount = 0;
+
+    /**
+     * Says why the current user cannot use a write action, or returns null when they can.
+     * The admin reason comes first, because the server refuses a non-admin before it asks Oh Dear.
+     *
+     * @param  array<string, mixed>  $data  Page data with `canAdminister` and, on most pages, `canWrite`.
+     * @param  string|null  $readOnlyReason  What to say when the connection to Oh Dear is read-only.
+     */
+    public static function lockReason(array $data, ?string $readOnlyReason = null): ?string
+    {
+        if (empty($data['canAdminister'])) {
+            return self::ADMIN_ONLY;
+        }
+
+        if ($readOnlyReason === null) {
+            return null;
+        }
+
+        if (! isset($data['canWrite'])) {
+            return null;
+        }
+
+        return $data['canWrite'] ? null : $readOnlyReason;
+    }
+
+    /**
+     * Shows a button the user may not use, with a tooltip that says why.
+     * It stays visible, so users can see the feature exists.
+     * It has no form, and the inert wrapper keeps clicks and keyboard focus off the inner button.
+     * The server refuses the action as well, so this only changes what the user sees.
+     */
+    public static function lockedButton(string $label, string $reason, string $class = ''): string
+    {
+        $tooltipId = 'ohdear-locked-'.(++self::$lockedCount);
+
+        return '<span class="ohdear-locked" role="button" tabindex="0" aria-disabled="true"'
+            .' aria-label="'.Html::e($label).'" aria-describedby="'.$tooltipId.'">'
+            .'<span class="ohdear-locked__control" inert>'
+            .'<button type="button"'.($class !== '' ? ' class="'.Html::e($class).'"' : '').' disabled>'.Html::e($label).'</button>'
+            .'</span>'
+            .'<span class="ohdear-locked__tooltip" role="tooltip" id="'.$tooltipId.'">'
+            .'<strong>Not available</strong> '.Html::e($reason)
+            .'</span>'
+            .'</span>';
+    }
+
     /**
      * A status word or flag from the page URL, such as `recheck=ok`, for showing a notice.
      */
