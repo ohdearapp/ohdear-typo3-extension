@@ -16,7 +16,6 @@ use OhDear\Typo3\ViewHelpers;
  */
 $rows = $data['rows'] ?? [];
 $disabledRows = $data['disabledRows'] ?? [];
-$canWrite = (bool) ($data['canWrite'] ?? true);
 $tabUrl = static fn(string $tab): string => Html::adminUrl(['tab' => $tab]);
 $statusClasses = [
     'ok' => 'ohdear-status--ok',
@@ -25,7 +24,7 @@ $statusClasses = [
     'errored' => 'ohdear-status--errored',
     'pending' => 'ohdear-status--pending',
 ];
-$readOnlyTitle = 'This connection has read-only access. Reconnect to Oh Dear with write access to change checks.';
+$lockReason = ViewHelpers::lockReason($data, 'This connection has read-only access. Reconnect to Oh Dear with write access to change checks.');
 
 $toggleNotices = [
     'enabled' => [
@@ -125,30 +124,38 @@ if ($dialogStatus) {
                                     <a href="<?php echo Html::url($row['reportUrl']); ?>" target="_blank" rel="noopener">View in Oh Dear <span aria-hidden="true">&#8599;</span></a>
                                 <?php } ?>
                                 <?php if ($row['checkId'] > 0) { ?>
-                                    <form method="post">
-                                        <?php echo Html::token(); ?>
-                                        <input type="hidden" name="ohdear_request_run" value="1" />
-                                        <input type="hidden" name="check_id" value="<?php echo Html::e((string) $row['checkId']); ?>" />
-                                        <input type="hidden" name="tab" value="overview" />
-                                        <button type="submit"<?php echo $canWrite ? '' : ' disabled title="'.Html::e($readOnlyTitle).'"'; ?>>Check again</button>
-                                    </form>
+                                    <?php if ($lockReason !== null) { ?>
+                                        <?php echo ViewHelpers::lockedButton('Check again', $lockReason); ?>
+                                    <?php } ?>
+                                    <?php if ($lockReason === null) { ?>
+                                        <form method="post">
+                                            <?php echo Html::token(); ?>
+                                            <input type="hidden" name="ohdear_request_run" value="1" />
+                                            <input type="hidden" name="check_id" value="<?php echo Html::e((string) $row['checkId']); ?>" />
+                                            <input type="hidden" name="tab" value="overview" />
+                                            <button type="submit">Check again</button>
+                                        </form>
+                                    <?php } ?>
                                 <?php } ?>
                                 <a href="<?php echo Html::url($row['docsUrl']); ?>" target="_blank" rel="noopener">View docs <span aria-hidden="true">&#8599;</span></a>
                                 <?php if ($row['checkId'] > 0) { ?>
-                                    <form method="post" class="ohdear-overview-menu__separated">
-                                        <?php echo Html::token(); ?>
-                                        <input type="hidden" name="ohdear_disable_check" value="1" />
-                                        <input type="hidden" name="check_id" value="<?php echo Html::e((string) $row['checkId']); ?>" />
-                                        <input type="hidden" name="check_type" value="<?php echo Html::e($row['type']); ?>" />
-                                        <button type="submit"
-                                            <?php if ($canWrite) { ?>
+                                    <?php if ($lockReason !== null) { ?>
+                                        <div class="ohdear-overview-menu__separated">
+                                            <?php echo ViewHelpers::lockedButton('Disable check', $lockReason); ?>
+                                        </div>
+                                    <?php } ?>
+                                    <?php if ($lockReason === null) { ?>
+                                        <form method="post" class="ohdear-overview-menu__separated">
+                                            <?php echo Html::token(); ?>
+                                            <input type="hidden" name="ohdear_disable_check" value="1" />
+                                            <input type="hidden" name="check_id" value="<?php echo Html::e((string) $row['checkId']); ?>" />
+                                            <input type="hidden" name="check_type" value="<?php echo Html::e($row['type']); ?>" />
+                                            <button type="submit"
                                                 data-ohdear-confirm="<?php echo Html::e('Disable the '.$row['title'].' check?'); ?>"
                                                 data-ohdear-confirm-text="It stops running and sending alerts. Its history is kept in Oh Dear, and you can enable it again from this page."
-                                                data-ohdear-confirm-button="Disable check"
-                                            <?php } else { ?>
-                                                disabled title="<?php echo Html::e($readOnlyTitle); ?>"
-                                            <?php } ?>>Disable check</button>
-                                    </form>
+                                                data-ohdear-confirm-button="Disable check">Disable check</button>
+                                        </form>
+                                    <?php } ?>
                                 <?php } ?>
                             </div>
                         </details>
@@ -175,13 +182,20 @@ if ($dialogStatus) {
                             <a href="<?php echo Html::url($row['docsUrl']); ?>" target="_blank" rel="noopener">View docs</a>
                         </div>
                         <?php if ($row['checkId'] > 0) { ?>
-                            <form method="post" class="ohdear-overview-row__enable">
-                                <?php echo Html::token(); ?>
-                                <input type="hidden" name="ohdear_enable_check" value="1" />
-                                <input type="hidden" name="check_id" value="<?php echo Html::e((string) $row['checkId']); ?>" />
-                                <input type="hidden" name="check_type" value="<?php echo Html::e($row['type']); ?>" />
-                                <button type="submit" class="ohdear-button-secondary ohdear-button-secondary--pill"<?php echo $canWrite ? '' : ' disabled title="'.Html::e($readOnlyTitle).'"'; ?>>Enable</button>
-                            </form>
+                            <?php if ($lockReason !== null) { ?>
+                                <div class="ohdear-overview-row__enable">
+                                    <?php echo ViewHelpers::lockedButton('Enable', $lockReason, 'ohdear-button-secondary ohdear-button-secondary--pill'); ?>
+                                </div>
+                            <?php } ?>
+                            <?php if ($lockReason === null) { ?>
+                                <form method="post" class="ohdear-overview-row__enable">
+                                    <?php echo Html::token(); ?>
+                                    <input type="hidden" name="ohdear_enable_check" value="1" />
+                                    <input type="hidden" name="check_id" value="<?php echo Html::e((string) $row['checkId']); ?>" />
+                                    <input type="hidden" name="check_type" value="<?php echo Html::e($row['type']); ?>" />
+                                    <button type="submit" class="ohdear-button-secondary ohdear-button-secondary--pill">Enable</button>
+                                </form>
+                            <?php } ?>
                         <?php } ?>
                     </div>
                 <?php } ?>

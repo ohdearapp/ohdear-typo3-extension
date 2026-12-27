@@ -17,6 +17,7 @@ $message = $data['statusMessage'];
 $brokenLinksCount = count($data['brokenLinks'] ?? []);
 $sectionTitle = 'Broken links';
 $sectionLead = $brokenLinksCount > 0 ? 'These URLs returned an error or timed out on the latest crawl.' : '';
+$ignoreLockReason = ViewHelpers::lockReason($data, 'This connection has read-only access. Reconnect to Oh Dear with write access to ignore URLs.');
 ?>
 
 <?php
@@ -94,10 +95,6 @@ $foundOnUrlPartial = __DIR__.'/../partials/found-on-url.php';
                             <?php } ?>
                         </td>
                         <td class="ohdear-text-right">
-                            <?php
-                            $canIgnore = ! isset($data['canWrite']) || $data['canWrite'];
-                    $readOnlyIgnoreTitle = 'This connection has read-only access. Reconnect to Oh Dear with write access to ignore URLs.';
-                    ?>
                             <?php if ($targetId > 0) { ?>
                                 <?php
                         // A button keeps its place and loses only its link; a text link becomes plain text.
@@ -122,16 +119,17 @@ $foundOnUrlPartial = __DIR__.'/../partials/found-on-url.php';
                                             <input type="hidden" name="replacement_url" value="" />
                                             <button type="submit" title="Change the link href">Edit URL</button>
                                         </form>
-                                        <form method="post">
-                                            <?php echo Html::token(); ?>
-                                            <input type="hidden" name="ohdear_ignore_url" value="1" />
-                                            <input type="hidden" name="ignore_url" value="<?php echo Html::e($url); ?>" />
-                                            <?php if ($canIgnore) { ?>
+                                        <?php if ($ignoreLockReason !== null) { ?>
+                                            <?php echo ViewHelpers::lockedButton('Ignore in Oh Dear', $ignoreLockReason); ?>
+                                        <?php } ?>
+                                        <?php if ($ignoreLockReason === null) { ?>
+                                            <form method="post">
+                                                <?php echo Html::token(); ?>
+                                                <input type="hidden" name="ohdear_ignore_url" value="1" />
+                                                <input type="hidden" name="ignore_url" value="<?php echo Html::e($url); ?>" />
                                                 <button type="submit" title="Ignore this URL in future crawls">Ignore in Oh Dear</button>
-                                            <?php } else { ?>
-                                                <button type="submit" disabled title="<?php echo Html::e($readOnlyIgnoreTitle); ?>">Ignore in Oh Dear</button>
-                                            <?php } ?>
-                                        </form>
+                                            </form>
+                                        <?php } ?>
                                         <form method="post" class="ohdear-overview-menu__separated">
                                             <?php echo Html::token(); ?>
                                             <input type="hidden" name="ohdear_unlink_link" value="1" />
@@ -149,16 +147,14 @@ $foundOnUrlPartial = __DIR__.'/../partials/found-on-url.php';
                                         </form>
                                     </div>
                                 </details>
+                            <?php } elseif ($ignoreLockReason !== null) { ?>
+                                <?php echo ViewHelpers::lockedButton('Ignore', $ignoreLockReason, 'ohdear-broken-link-action ohdear-broken-link-action--ignore'); ?>
                             <?php } else { ?>
                                 <form class="ohdear-inline-form" method="post">
                                     <?php echo Html::token(); ?>
                                     <input type="hidden" name="ohdear_ignore_url" value="1" />
                                     <input type="hidden" name="ignore_url" value="<?php echo Html::e($url); ?>" />
-                                    <?php if ($canIgnore) { ?>
-                                        <button type="submit" class="ohdear-broken-link-action ohdear-broken-link-action--ignore" title="Ignore this URL in future crawls">Ignore</button>
-                                    <?php } else { ?>
-                                        <button type="submit" class="ohdear-broken-link-action ohdear-broken-link-action--ignore" disabled title="<?php echo Html::e($readOnlyIgnoreTitle); ?>">Ignore</button>
-                                    <?php } ?>
+                                    <button type="submit" class="ohdear-broken-link-action ohdear-broken-link-action--ignore" title="Ignore this URL in future crawls">Ignore</button>
                                 </form>
                             <?php } ?>
                         </td>
