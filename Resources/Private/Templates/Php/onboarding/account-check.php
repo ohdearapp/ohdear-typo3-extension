@@ -8,6 +8,8 @@
 use OhDear\Typo3\Html;
 use OhDear\Typo3\ViewHelpers;
 
+/** @var array $data */
+$connectLockReason = ViewHelpers::lockReason($data);
 ?>
 <div class="ohdear-admin-page ohdear-admin-page--centered">
     <div class="ohdear-onboarding">
@@ -25,10 +27,15 @@ use OhDear\Typo3\ViewHelpers;
         <p>Do you already have an Oh Dear account?</p>
 
         <div class="ohdear-onboarding-options">
-            <a class="ohdear-button-primary"
-               href="<?php echo Html::url(Html::adminUrl(['step' => 'connect'])); ?>">
-                Yes, I have an account
-            </a>
+            <?php if ($connectLockReason !== null) { ?>
+                <?php echo ViewHelpers::lockedButton('Yes, I have an account', $connectLockReason, 'ohdear-button-primary'); ?>
+            <?php } ?>
+            <?php if ($connectLockReason === null) { ?>
+                <a class="ohdear-button-primary"
+                   href="<?php echo Html::url(Html::adminUrl(['step' => 'connect'])); ?>">
+                    Yes, I have an account
+                </a>
+            <?php } ?>
 
             <a class="ohdear-button-secondary ohdear-button-secondary--pill"
                href="https://ohdear.app/register" target="_blank">

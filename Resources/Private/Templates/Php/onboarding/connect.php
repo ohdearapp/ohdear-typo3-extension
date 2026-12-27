@@ -9,6 +9,7 @@ use OhDear\Typo3\Html;
 use OhDear\Typo3\ViewHelpers;
 
 /** @var array $data */
+$connectLockReason = ViewHelpers::lockReason($data);
 ?>
 
 <div class="ohdear-admin-page ohdear-admin-page--centered">
@@ -42,10 +43,15 @@ if (isset($oauthMessages[$oauthError])) { ?>
             On the Oh Dear screen, pick the team that monitors this site. Tick write access too if you want to ignore broken links and request rechecks from TYPO3.
         </p>
 
-        <a href="<?php echo Html::url($data['authorizeUrl']); ?>"
-           target="_top"
-           class="ohdear-button-primary">
-            Continue with Oh Dear
-        </a>
+        <?php if ($connectLockReason !== null) { ?>
+            <?php echo ViewHelpers::lockedButton('Continue with Oh Dear', $connectLockReason, 'ohdear-button-primary'); ?>
+        <?php } ?>
+        <?php if ($connectLockReason === null) { ?>
+            <a href="<?php echo Html::url($data['authorizeUrl']); ?>"
+               target="_top"
+               class="ohdear-button-primary">
+                Continue with Oh Dear
+            </a>
+        <?php } ?>
     </div>
 </div>
