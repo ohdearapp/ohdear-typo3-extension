@@ -1,9 +1,5 @@
 /tests export-ignore
-/dev export-ignore
-/certs export-ignore
 /.github export-ignore
-/compose.yml export-ignore
-/Dockerfile export-ignore
 /phpunit.xml export-ignore
 /pint.json export-ignore
 /.tailor export-ignore

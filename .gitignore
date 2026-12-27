@@ -6,6 +6,4 @@ build/
 .DS_Store
 *.log
 .env
-certs/*.pem
-!certs/.gitkeep
 tailor-version-artefact/

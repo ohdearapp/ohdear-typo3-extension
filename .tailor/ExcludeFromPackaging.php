@@ -7,8 +7,8 @@
 
 use Composer\InstalledVersions;
 
-// Tailor uses this list instead of its own, so it starts from Tailor's defaults. The demo site's files and the
-// local root certificate in certs/ are not part of the extension, and Tailor packs the folder, not the git tree.
+// Tailor uses this list instead of its own, so it starts from Tailor's defaults. Tailor packs the folder, not the
+// git tree, so the local files git ignores have to be listed here too.
 $defaults = require InstalledVersions::getInstallPath('typo3/tailor').'/conf/ExcludeFromPackaging.php';
 
 return [
