@@ -17,6 +17,7 @@ $message = $data['statusMessage'];
 $brokenLinksCount = count($data['brokenLinks'] ?? []);
 $sectionTitle = 'Broken links';
 $sectionLead = $brokenLinksCount > 0 ? 'These URLs returned an error or timed out on the latest crawl.' : '';
+$ignoreLockReason = ViewHelpers::lockReason($data, 'This connection has read-only access. Reconnect to Oh Dear with write access to ignore URLs.');
 ?>
 
 <?php
@@ -76,6 +77,7 @@ $foundOnUrlPartial = __DIR__.'/../partials/found-on-url.php';
                     $targetType = $target !== null ? (string) $target['type'] : '';
                     $targetLabel = $target !== null ? (string) $target['label'] : '';
                     $targetShared = $target !== null && ! empty($target['shared']);
+                    $editLockReason = ($target['editable'] ?? true) === false ? 'You need permission to edit this content element.' : null;
                     $editPrompt = $targetShared
                         ? 'New URL for this link in '.$targetLabel.'. This changes every page that uses it.'
                         : 'New URL for this link:';
@@ -94,10 +96,6 @@ $foundOnUrlPartial = __DIR__.'/../partials/found-on-url.php';
                             <?php } ?>
                         </td>
                         <td class="ohdear-text-right">
-                            <?php
-                            $canIgnore = ! isset($data['canWrite']) || $data['canWrite'];
-                    $readOnlyIgnoreTitle = 'This connection has read-only access. Reconnect to Oh Dear with write access to ignore URLs.';
-                    ?>
                             <?php if ($targetId > 0) { ?>
                                 <?php
                         // A button keeps its place and loses only its link; a text link becomes plain text.
@@ -110,55 +108,66 @@ $foundOnUrlPartial = __DIR__.'/../partials/found-on-url.php';
                                         <svg viewBox="0 0 20 4" aria-hidden="true"><circle cx="2" cy="2" r="2"/><circle cx="10" cy="2" r="2"/><circle cx="18" cy="2" r="2"/></svg>
                                     </summary>
                                     <div class="ohdear-overview-menu__items">
-                                        <form method="post"
-                                            data-ohdear-edit-prompt="<?php echo Html::e($editPrompt); ?>"
-                                            data-ohdear-edit-url="<?php echo Html::e($url); ?>">
-                                            <?php echo Html::token(); ?>
-                                            <input type="hidden" name="ohdear_edit_link" value="1" />
-                                            <input type="hidden" name="target_type" value="<?php echo Html::e($targetType); ?>" />
-                                            <input type="hidden" name="target_id" value="<?php echo Html::e((string) $targetId); ?>" />
-                                            <input type="hidden" name="crawled_url" value="<?php echo Html::e($url); ?>" />
-                                            <input type="hidden" name="link_text" value="<?php echo Html::e($text); ?>" />
-                                            <input type="hidden" name="replacement_url" value="" />
-                                            <button type="submit" title="Change the link href">Edit URL</button>
-                                        </form>
-                                        <form method="post">
-                                            <?php echo Html::token(); ?>
-                                            <input type="hidden" name="ohdear_ignore_url" value="1" />
-                                            <input type="hidden" name="ignore_url" value="<?php echo Html::e($url); ?>" />
-                                            <?php if ($canIgnore) { ?>
+                                        <?php if ($editLockReason !== null) { ?>
+                                            <?php echo ViewHelpers::lockedButton('Edit URL', $editLockReason); ?>
+                                        <?php } ?>
+                                        <?php if ($editLockReason === null) { ?>
+                                            <form method="post"
+                                                data-ohdear-edit-prompt="<?php echo Html::e($editPrompt); ?>"
+                                                data-ohdear-edit-url="<?php echo Html::e($url); ?>">
+                                                <?php echo Html::token(); ?>
+                                                <input type="hidden" name="ohdear_edit_link" value="1" />
+                                                <input type="hidden" name="target_type" value="<?php echo Html::e($targetType); ?>" />
+                                                <input type="hidden" name="target_id" value="<?php echo Html::e((string) $targetId); ?>" />
+                                                <input type="hidden" name="crawled_url" value="<?php echo Html::e($url); ?>" />
+                                                <input type="hidden" name="link_text" value="<?php echo Html::e($text); ?>" />
+                                                <input type="hidden" name="replacement_url" value="" />
+                                                <button type="submit" title="Change the link href">Edit URL</button>
+                                            </form>
+                                        <?php } ?>
+                                        <?php if ($ignoreLockReason !== null) { ?>
+                                            <?php echo ViewHelpers::lockedButton('Ignore in Oh Dear', $ignoreLockReason); ?>
+                                        <?php } ?>
+                                        <?php if ($ignoreLockReason === null) { ?>
+                                            <form method="post">
+                                                <?php echo Html::token(); ?>
+                                                <input type="hidden" name="ohdear_ignore_url" value="1" />
+                                                <input type="hidden" name="ignore_url" value="<?php echo Html::e($url); ?>" />
                                                 <button type="submit" title="Ignore this URL in future crawls">Ignore in Oh Dear</button>
-                                            <?php } else { ?>
-                                                <button type="submit" disabled title="<?php echo Html::e($readOnlyIgnoreTitle); ?>">Ignore in Oh Dear</button>
-                                            <?php } ?>
-                                        </form>
-                                        <form method="post" class="ohdear-overview-menu__separated">
-                                            <?php echo Html::token(); ?>
-                                            <input type="hidden" name="ohdear_unlink_link" value="1" />
-                                            <input type="hidden" name="target_type" value="<?php echo Html::e($targetType); ?>" />
-                                            <input type="hidden" name="target_id" value="<?php echo Html::e((string) $targetId); ?>" />
-                                            <input type="hidden" name="crawled_url" value="<?php echo Html::e($url); ?>" />
-                                            <input type="hidden" name="link_text" value="<?php echo Html::e($text); ?>" />
-                                            <button type="submit"
-                                                title="<?php echo Html::e($unlinkTitle); ?>"
-                                                <?php if ($targetShared) { ?>
-                                                    data-ohdear-confirm="<?php echo Html::e('Unlink in '.$targetLabel.'?'); ?>"
-                                                    data-ohdear-confirm-text="<?php echo Html::e('This link is in '.$targetLabel.', so '.$unlinkEffect.' on every page that uses it. TYPO3 keeps the change in the element\'s History, so you can undo it.'); ?>"
-                                                    data-ohdear-confirm-button="Unlink"
-                                                <?php } ?>>Unlink</button>
-                                        </form>
+                                            </form>
+                                        <?php } ?>
+                                        <?php if ($editLockReason !== null) { ?>
+                                            <div class="ohdear-overview-menu__separated">
+                                                <?php echo ViewHelpers::lockedButton('Unlink', $editLockReason); ?>
+                                            </div>
+                                        <?php } ?>
+                                        <?php if ($editLockReason === null) { ?>
+                                            <form method="post" class="ohdear-overview-menu__separated">
+                                                <?php echo Html::token(); ?>
+                                                <input type="hidden" name="ohdear_unlink_link" value="1" />
+                                                <input type="hidden" name="target_type" value="<?php echo Html::e($targetType); ?>" />
+                                                <input type="hidden" name="target_id" value="<?php echo Html::e((string) $targetId); ?>" />
+                                                <input type="hidden" name="crawled_url" value="<?php echo Html::e($url); ?>" />
+                                                <input type="hidden" name="link_text" value="<?php echo Html::e($text); ?>" />
+                                                <button type="submit"
+                                                    title="<?php echo Html::e($unlinkTitle); ?>"
+                                                    <?php if ($targetShared) { ?>
+                                                        data-ohdear-confirm="<?php echo Html::e('Unlink in '.$targetLabel.'?'); ?>"
+                                                        data-ohdear-confirm-text="<?php echo Html::e('This link is in '.$targetLabel.', so '.$unlinkEffect.' on every page that uses it. TYPO3 keeps the change in the element\'s History, so you can undo it.'); ?>"
+                                                        data-ohdear-confirm-button="Unlink"
+                                                    <?php } ?>>Unlink</button>
+                                            </form>
+                                        <?php } ?>
                                     </div>
                                 </details>
+                            <?php } elseif ($ignoreLockReason !== null) { ?>
+                                <?php echo ViewHelpers::lockedButton('Ignore', $ignoreLockReason, 'ohdear-broken-link-action ohdear-broken-link-action--ignore'); ?>
                             <?php } else { ?>
                                 <form class="ohdear-inline-form" method="post">
                                     <?php echo Html::token(); ?>
                                     <input type="hidden" name="ohdear_ignore_url" value="1" />
                                     <input type="hidden" name="ignore_url" value="<?php echo Html::e($url); ?>" />
-                                    <?php if ($canIgnore) { ?>
-                                        <button type="submit" class="ohdear-broken-link-action ohdear-broken-link-action--ignore" title="Ignore this URL in future crawls">Ignore</button>
-                                    <?php } else { ?>
-                                        <button type="submit" class="ohdear-broken-link-action ohdear-broken-link-action--ignore" disabled title="<?php echo Html::e($readOnlyIgnoreTitle); ?>">Ignore</button>
-                                    <?php } ?>
+                                    <button type="submit" class="ohdear-broken-link-action ohdear-broken-link-action--ignore" title="Ignore this URL in future crawls">Ignore</button>
                                 </form>
                             <?php } ?>
                         </td>

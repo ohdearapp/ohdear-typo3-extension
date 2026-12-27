@@ -14,6 +14,8 @@ $monitorUrl = (string) ($data['monitorUrl'] ?? '');
 $monitorAppBase = (string) ($data['monitorAppBase'] ?? '');
 $canWrite = (bool) ($data['canWrite'] ?? false);
 $appBaseUrl = rtrim((string) ($data['appBaseUrl'] ?? 'https://ohdear.app'), '/');
+$lockReason = ViewHelpers::lockReason($data);
+$disabledAttribute = $lockReason !== null ? ' disabled' : '';
 ?>
 <div class="ohdear-page-header">
     <div class="ohdear-page-header__left">
@@ -25,7 +27,7 @@ $appBaseUrl = rtrim((string) ($data['appBaseUrl'] ?? 'https://ohdear.app'), '/')
 $updated = ViewHelpers::queryKey('updated');
 ?>
 
-<?php if (empty($data['canAdminister'])) { ?>
+<?php if ($lockReason !== null) { ?>
     <div class="ohdear-alert ohdear-alert--warning">
         You can see these settings, but only an admin can change them.
     </div>
@@ -78,15 +80,20 @@ $updated = ViewHelpers::queryKey('updated');
             </dl>
 
             <div class="ohdear-button-row ohdear-mt-6">
-                <button type="submit"
-                        name="ohdear_disconnect"
-                        value="1"
-                        class="ohdear-button-secondary ohdear-button-secondary--pill"
-                        data-ohdear-confirm="Disconnect this site from Oh Dear?"
-                        data-ohdear-confirm-text="The extension stops showing your checks until you connect again. Your health endpoint settings are kept."
-                        data-ohdear-confirm-button="Disconnect">
-                    Disconnect
-                </button>
+                <?php if ($lockReason !== null) { ?>
+                    <?php echo ViewHelpers::lockedButton('Disconnect', $lockReason, 'ohdear-button-secondary ohdear-button-secondary--pill'); ?>
+                <?php } ?>
+                <?php if ($lockReason === null) { ?>
+                    <button type="submit"
+                            name="ohdear_disconnect"
+                            value="1"
+                            class="ohdear-button-secondary ohdear-button-secondary--pill"
+                            data-ohdear-confirm="Disconnect this site from Oh Dear?"
+                            data-ohdear-confirm-text="The extension stops showing your checks until you connect again. Your health endpoint settings are kept."
+                            data-ohdear-confirm-button="Disconnect">
+                        Disconnect
+                    </button>
+                <?php } ?>
             </div>
             <p class="ohdear-field-hint ohdear-mt-3">
                 Disconnecting removes the connection from this site only.
@@ -124,7 +131,7 @@ $updated = ViewHelpers::queryKey('updated');
                     value=""
                     autocomplete="new-password"
                     spellcheck="false"
-                    placeholder="<?php echo Html::e($hasHealthCheckSecret ? str_repeat('•', 8) : 'e.g. some-secret-string'); ?>"
+                    placeholder="<?php echo Html::e($hasHealthCheckSecret ? str_repeat('•', 8) : 'e.g. some-secret-string'); ?>"<?php echo $disabledAttribute; ?>
                 />
                 <p class="ohdear-field-hint">
                     Oh Dear sends this secret in the <code>oh-dear-health-check-secret</code> header. Use a long, random value.
@@ -134,16 +141,21 @@ $updated = ViewHelpers::queryKey('updated');
                 </p>
                 <?php if ($hasHealthCheckSecret) { ?>
                     <div class="ohdear-checkbox-row ohdear-field-group--tight">
-                        <input type="checkbox" name="ohdear_clear_health_check_secret" id="ohdear_clear_health_check_secret" value="1" />
+                        <input type="checkbox" name="ohdear_clear_health_check_secret" id="ohdear_clear_health_check_secret" value="1"<?php echo $disabledAttribute; ?> />
                         <label for="ohdear_clear_health_check_secret" class="ohdear-checkbox-label">Remove the saved secret (the health endpoint stops answering)</label>
                     </div>
                 <?php } ?>
             </div>
 
             <div class="ohdear-button-row ohdear-mt-6">
-                <button type="submit" name="ohdear_save_health_endpoint" value="1" class="ohdear-button-primary">
-                    Save health endpoint
-                </button>
+                <?php if ($lockReason !== null) { ?>
+                    <?php echo ViewHelpers::lockedButton('Save health endpoint', $lockReason, 'ohdear-button-primary'); ?>
+                <?php } ?>
+                <?php if ($lockReason === null) { ?>
+                    <button type="submit" name="ohdear_save_health_endpoint" value="1" class="ohdear-button-primary">
+                        Save health endpoint
+                    </button>
+                <?php } ?>
             </div>
         </section>
     </form>
@@ -175,7 +187,7 @@ foreach ($availableChecks as $name => $label) {
                         name="ohdear_health_checks[]"
                         id="check_<?php echo Html::e($name); ?>"
                         value="<?php echo Html::e($name); ?>"
-                        <?php echo in_array($name, $data['enabledChecks'], true) ? 'checked' : ''; ?>
+                        <?php echo in_array($name, $data['enabledChecks'], true) ? 'checked' : ''; ?><?php echo $disabledAttribute; ?>
                     />
                     <label for="check_<?php echo Html::e($name); ?>" class="ohdear-checkbox-label">
                         <?php echo Html::e($label); ?>
@@ -184,9 +196,14 @@ foreach ($availableChecks as $name => $label) {
             <?php } ?>
 
             <div class="ohdear-button-row ohdear-mt-6">
-                <button type="submit" name="ohdear_save_health_checks" value="1" class="ohdear-button-primary">
-                    Save health checks
-                </button>
+                <?php if ($lockReason !== null) { ?>
+                    <?php echo ViewHelpers::lockedButton('Save health checks', $lockReason, 'ohdear-button-primary'); ?>
+                <?php } ?>
+                <?php if ($lockReason === null) { ?>
+                    <button type="submit" name="ohdear_save_health_checks" value="1" class="ohdear-button-primary">
+                        Save health checks
+                    </button>
+                <?php } ?>
             </div>
         </section>
     </form>
@@ -208,7 +225,7 @@ foreach ($availableChecks as $name => $label) {
                     name="ohdear_debug_mode"
                     id="ohdear_debug_mode"
                     value="1"
-                    <?php echo ! empty($data['debugMode']) ? 'checked' : ''; ?>
+                    <?php echo ! empty($data['debugMode']) ? 'checked' : ''; ?><?php echo $disabledAttribute; ?>
                 />
                 <label for="ohdear_debug_mode" class="ohdear-checkbox-label">
                     Enable debug mode
@@ -216,9 +233,14 @@ foreach ($availableChecks as $name => $label) {
             </div>
 
             <div class="ohdear-button-row ohdear-mt-6">
-                <button type="submit" name="ohdear_save_debug" value="1" class="ohdear-button-primary">
-                    Save debug settings
-                </button>
+                <?php if ($lockReason !== null) { ?>
+                    <?php echo ViewHelpers::lockedButton('Save debug settings', $lockReason, 'ohdear-button-primary'); ?>
+                <?php } ?>
+                <?php if ($lockReason === null) { ?>
+                    <button type="submit" name="ohdear_save_debug" value="1" class="ohdear-button-primary">
+                        Save debug settings
+                    </button>
+                <?php } ?>
             </div>
         </section>
     </form>
