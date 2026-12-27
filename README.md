@@ -48,7 +48,7 @@ Under **Settings → Enabled application health checks** you choose which checks
 | Free Disk Space | less than 100 MB is free | |
 | Scheduler | a task is more than 10 minutes overdue, or failed on its last run | |
 | PHP Version | PHP is older than 8.2 | |
-| TYPO3 Version | a newer patch release is out | a security update is out, or the version no longer gets community updates |
+| TYPO3 Version | a newer release of the installed version is out, or the version only gets paid ELTS updates | a security update is out, or the version no longer gets security updates at all |
 
 The TYPO3 Version check reads the same release information as the backend's update check, from get.typo3.org, and keeps the answer for 12 hours.
 
