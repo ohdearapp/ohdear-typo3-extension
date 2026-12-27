@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-27
 
 First release, for TYPO3 13.4 LTS and 14 on PHP 8.2 or newer.
 

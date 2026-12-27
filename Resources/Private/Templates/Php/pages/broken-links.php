@@ -70,7 +70,7 @@ $foundOnUrlPartial = __DIR__.'/../partials/found-on-url.php';
                     $text = (string) ($row['link_text'] ?? $row['text'] ?? $row['anchor_text'] ?? '');
                     $source = (string) ($row['found_on_url'] ?? $row['source_url'] ?? $row['found_on'] ?? '');
 
-                    // Where the link can be fixed: the article or Custom module that holds it.
+                    // Where the link can be fixed: the content element that holds it.
                     $target = is_array($row['edit_target'] ?? null) ? $row['edit_target'] : null;
                     $targetId = $target !== null ? (int) $target['id'] : 0;
                     $targetType = $target !== null ? (string) $target['type'] : '';
